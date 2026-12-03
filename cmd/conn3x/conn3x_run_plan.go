@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"os"
 	"path/filepath"
 
 	"github.com/hashicorp/hcl/v2"
@@ -55,7 +56,11 @@ var planRunSchema = &hcl.BodySchema{Attributes: []hcl.AttributeSchema{
 // loadPlan reads the one plan in path, and the task files its runs name,
 // relative to it.
 func loadPlan(path string) (*taskPlan, error) {
-	f, diags := hclparse.NewParser().ParseHCLFile(path)
+	src, readErr := os.ReadFile(path)
+	if readErr != nil {
+		return nil, fmt.Errorf("plan file: %w", readErr)
+	}
+	f, diags := hclparse.NewParser().ParseHCL(src, path)
 	if diags.HasErrors() {
 		return nil, diags
 	}

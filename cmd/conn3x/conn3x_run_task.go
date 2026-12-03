@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"maps"
+	"os"
 	"slices"
 	"strings"
 
@@ -49,7 +50,11 @@ var taskSchema = &hcl.BodySchema{
 
 // loadTask reads the one task in path.
 func loadTask(path string) (*runTask, error) {
-	f, diags := hclparse.NewParser().ParseHCLFile(path)
+	src, readErr := os.ReadFile(path)
+	if readErr != nil {
+		return nil, fmt.Errorf("task file: %w", readErr)
+	}
+	f, diags := hclparse.NewParser().ParseHCL(src, path)
 	if diags.HasErrors() {
 		return nil, diags
 	}

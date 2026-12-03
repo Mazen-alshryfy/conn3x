@@ -4,6 +4,8 @@
 package main
 
 import (
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -12,6 +14,9 @@ import (
 
 func TestLoadPlan(t *testing.T) {
 	dir := t.TempDir()
+	if _, err := loadPlan(filepath.Join(dir, "missing.plan.hcl")); !errors.Is(err, fs.ErrNotExist) || strings.Contains(err.Error(), "<nil>") {
+		t.Errorf("missing plan: err = %v", err)
+	}
 	task := "task \"t\" {\n  param \"x\" {}\n  step \"s\" {\n    command {\n      command = \"true\"\n    }\n  }\n}\n"
 	if err := os.WriteFile(filepath.Join(dir, "t.task.hcl"), []byte(task), 0o644); err != nil {
 		t.Fatal(err)
@@ -32,6 +37,9 @@ func TestLoadPlan(t *testing.T) {
 	}
 	if p.name != "p" || len(p.runs) != 2 || p.runs[1].name != "b" || p.runs[0].task.name != "t" || p.params["v"] == nil {
 		t.Fatalf("plan = %+v", p)
+	}
+	if _, err := loadPlan(write("plan \"p\" {\n" + run("a", "missing.task.hcl") + "}\n")); !errors.Is(err, fs.ErrNotExist) || strings.Contains(err.Error(), "<nil>") {
+		t.Errorf("missing run task: err = %v", err)
 	}
 	for body, want := range map[string]string{
 		"plan \"p\" {\n}\n": "has no runs",

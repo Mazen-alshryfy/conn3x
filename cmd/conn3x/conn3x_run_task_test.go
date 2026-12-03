@@ -5,6 +5,8 @@ package main
 
 import (
 	"context"
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -16,6 +18,9 @@ import (
 )
 
 func TestLoadTask(t *testing.T) {
+	if _, err := loadTask(filepath.Join(t.TempDir(), "missing.task.hcl")); !errors.Is(err, fs.ErrNotExist) || strings.Contains(err.Error(), "<nil>") {
+		t.Errorf("missing task: err = %v", err)
+	}
 	write := func(body string) string {
 		p := filepath.Join(t.TempDir(), "t.task.hcl")
 		if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
