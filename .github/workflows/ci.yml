@@ -275,7 +275,7 @@ jobs:
       - name: Give slirp4netns a 1500-byte MTU
         run: |
           mkdir -p ~/.config/containers
-          printf '[engine]\nnetwork_cmd_options = ["mtu=1500"]\n' >> ~/.config/containers/containers.conf
+          printf '[engine]\nnetwork_cmd_options = ["mtu=1500"]\n' > ~/.config/containers/containers.conf
           cat ~/.config/containers/containers.conf
       # "require" fails an apply that can't use the agent, so the on leg
       # proves every non-become host ran its commands through it.
