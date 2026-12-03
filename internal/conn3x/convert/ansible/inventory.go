@@ -212,6 +212,9 @@ func (inv *Inventory) group(name string) *groupDef {
 }
 
 func (inv *Inventory) addHost(group, pattern string, vars map[string]string) error {
+	if strings.HasSuffix(pattern, ":") && net.ParseIP(pattern) == nil {
+		return fmt.Errorf("Invalid host pattern '%s' supplied, ending in ':' is not allowed, this character is reserved to provide a port.", pattern)
+	}
 	pattern, port := splitHostPort(pattern)
 	names, err := expandRange(pattern)
 	if err != nil {

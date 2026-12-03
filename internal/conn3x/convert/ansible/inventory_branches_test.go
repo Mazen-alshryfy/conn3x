@@ -34,6 +34,7 @@ func TestReadInventoryRefuses(t *testing.T) {
 		"hostlist.yml":  {"all:\n  children:\n    web:\n      hosts:\n        - web1\n        - web2\n", `line 5: group "web": hosts must be a mapping of host names, not a list`},
 		"varslist.yml":  {"all:\n  vars:\n    - a=1\n", `line 3: group "all": vars must be a mapping of variables, not a list`},
 		"kids.json":     {"{\"all\": {\"children\": [\"web\"]}}\n", `group "all": children must be a mapping of group names, not a list`},
+		"colon.ini":     {"[web]\nweb1:\n", "line 2: Invalid host pattern 'web1:' supplied, ending in ':' is not allowed, this character is reserved to provide a port."},
 	} {
 		p := filepath.Join(t.TempDir(), name)
 		writeFile(t, p, c.src)
