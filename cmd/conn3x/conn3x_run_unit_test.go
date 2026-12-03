@@ -28,6 +28,8 @@ func TestRunRefusesBeforeAnyHost(t *testing.T) {
 	}
 	inv := write("inventory.ini", "[web]\nweb1 ansible_host=127.0.0.1\n")
 	badInv := write("bad.ini", "[web]\nweb1 ansible_ssh_common_args='-o ProxyCommand=\"nc %h | tee\"'\n")
+	badPortInv := write("bad_port.ini", "[web]\nweb1 ansible_host=192.0.2.10 ansible_user=ops ansible_port=22o2\n")
+	oobPortInv := write("oob_port.ini", "[web]\nweb1 ansible_host=192.0.2.10 ansible_user=ops ansible_ssh_port=70000\n")
 	task := write("t.task.hcl", "task \"t\" {\n  param \"v\" {}\n  step \"s\" {\n    command {\n      command = \"true\"\n    }\n  }\n}\n")
 	plan := write("p.plan.hcl", "plan \"p\" {\n  param \"v\" {}\n  run \"a\" {\n    task  = \"t.task.hcl\"\n    hosts = \"all\"\n  }\n}\n")
 	notDir := write("file", "")
@@ -58,8 +60,10 @@ func TestRunRefusesBeforeAnyHost(t *testing.T) {
 		"did you mean \"name\"":              {inventory: inv, module: "package", args: "nme=htop", pattern: "all"},
 		"isn't a directory":                  {circuits: notDir, args: "uptime", pattern: "all"},
 		"missing.ini":                        {inventory: filepath.Join(dir, "missing.ini"), args: "uptime", pattern: "all"},
-		"host web1: ansible_ssh_common_args": {inventory: badInv, args: "uptime", pattern: "all"},
-		"\"db\" matches no host":             {inventory: inv, args: "uptime", pattern: "db"},
+		"host web1: ansible_ssh_common_args":                         {inventory: badInv, args: "uptime", pattern: "all"},
+		"ansible_port is \"22o2\", which isn't a port from 1 to 65535":  {inventory: badPortInv, args: "uptime", pattern: "all"},
+		"ansible_port is \"70000\", which isn't a port from 1 to 65535": {inventory: oobPortInv, args: "uptime", pattern: "all"},
+		"\"db\" matches no host":                                     {inventory: inv, args: "uptime", pattern: "db"},
 	} {
 		var out, errOut bytes.Buffer
 		if code := runRun(context.Background(), o, &out, &errOut); code != 1 || !strings.Contains(errOut.String(), want) {

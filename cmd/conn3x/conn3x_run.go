@@ -330,6 +330,9 @@ func runRun(ctx context.Context, o runOptions, stdout, stderr io.Writer) int {
 		if _, err := proxyCommandOf(all.Vars(h)); err != nil {
 			return fail("host %s: %s", h, err)
 		}
+		if err := portOf(all.Vars(h)); err != nil {
+			return fail("host %s: %s", h, err)
+		}
 		// -become decides for every host, so the inventory's setting doesn't matter.
 		b, err := becomeOf(all.Vars(h))
 		if err != nil && !o.become {
@@ -535,6 +538,19 @@ func connectionOf(vars map[string]string) (string, error) {
 	default:
 		return "", fmt.Errorf("ansible_connection=%s isn't one conn3x run can use: it reaches hosts over SSH, local, docker or podman", c)
 	}
+}
+
+// portOf checks a host's ansible_port or ansible_ssh_port when set.
+func portOf(vars map[string]string) error {
+	p := lastVar(vars, "ansible_port", "ansible_ssh_port")
+	if p == "" {
+		return nil
+	}
+	n, err := strconv.Atoi(p)
+	if err != nil || n < 1 || n > 65535 {
+		return fmt.Errorf("ansible_port is %q, which isn't a port from 1 to 65535", p)
+	}
+	return nil
 }
 
 // listedHost is one entry of a host list given to -i: a name, and the port
