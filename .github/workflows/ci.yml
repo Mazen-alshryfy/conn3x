@@ -266,6 +266,17 @@ jobs:
         run: |
           sudo mkdir -p /etc/containers/registries.conf.d
           printf '[[registry]]\nprefix = "docker.io"\nlocation = "docker.io"\n\n[[registry.mirror]]\nlocation = "mirror.gcr.io"\n' | sudo tee /etc/containers/registries.conf.d/99-mirror.conf
+      # Rootless Podman 4.9 starts the test hosts on slirp4netns, whose
+      # default MTU is 65520. On ubuntu2404 hosts, apt's download of the
+      # first multi-MB .deb after a run of small ones stalled without ever
+      # going idle (libicu74, then locales), while podman build, on its
+      # own network, fetched 34.5 MB from the same mirror in a second
+      # (#1661). Try the Ethernet MTU.
+      - name: Give slirp4netns a 1500-byte MTU
+        run: |
+          mkdir -p ~/.config/containers
+          printf '[engine]\nnetwork_cmd_options = ["mtu=1500"]\n' >> ~/.config/containers/containers.conf
+          cat ~/.config/containers/containers.conf
       # "require" fails an apply that can't use the agent, so the on leg
       # proves every non-become host ran its commands through it.
       - name: End-to-end tests against Podman hosts
